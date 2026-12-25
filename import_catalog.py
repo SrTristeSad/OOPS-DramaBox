@@ -1,4 +1,4 @@
-"""Import authorized local catalog entries into the persistent library."""
+"""Import authorized catalog entries into the persistent library."""
 import argparse
 import json
 import logging
@@ -8,6 +8,7 @@ import shutil
 import psycopg
 from main import plan
 from core.storage import import_file
+from core.downloader import download
 from core.database import register
 from core.metadata import save_metadata
 
@@ -31,18 +32,26 @@ def main():
             conn.execute(migration.read_text(encoding="utf-8"))
         existing = set(conn.execute("SELECT source, external_id FROM episodes").fetchall())
     pending = [e for e in entries if isinstance(e.get("source"), str)
-               and e.get("source") and isinstance(e.get("local_path"), str)
+               and e.get("source") and (isinstance(e.get("local_path"), str) or isinstance(e.get("download_url"), str))
                and (e["source"], e.get("id")) not in existing]
     failed = False
     for entry in plan(pending, shutil.disk_usage(library).free, reserve):
+        temporary = None
         try:
-            media = import_file(entry["local_path"], library, reserve)
+            source = entry.get("local_path")
+            if not source:
+                temporary = download(entry["download_url"], library, reserve, min(entry["size_bytes"], config.get("max_episode_bytes", 100_000_000)))
+                source = temporary
+            media = import_file(source, library, reserve)
             save_metadata(library, entry)
             register(dsn, entry["source"], entry["id"], media, entry)
             logging.info("Imported %s", entry["id"])
         except Exception:
             logging.exception("Import failed for %s", entry["id"])
             failed = True
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
     return int(failed)
 
 if __name__ == "__main__":
