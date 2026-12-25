@@ -1,5 +1,6 @@
 """Import authorized catalog entries into the persistent library."""
 import argparse
+import fcntl
 import json
 import logging
 import os
@@ -27,6 +28,15 @@ def main():
     reserve = config["reserve_bytes"]
     if type(reserve) is not int or reserve < 0:
         raise ValueError("Invalid disk reserve")
+    with (library / ".import.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            logging.warning("Another import is already running")
+            return 0
+        return run_import(config, entries, library, reserve)
+
+def run_import(config, entries, library, reserve):
     dsn = os.environ["DRAMABOX_DSN"]
     with psycopg.connect(dsn) as conn:
         conn.execute(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
