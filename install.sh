@@ -6,7 +6,7 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 cd "$(dirname "$0")"
 apt-get update
-apt-get install -y python3 python3-venv
+apt-get install -y python3 python3-venv ffmpeg
 id dramabox >/dev/null 2>&1 || useradd --system --home-dir /srv/dramabox --shell /usr/sbin/nologin dramabox
 install -d -m 755 /opt/dramabox /opt/dramabox/core
 install -d -o dramabox -g dramabox -m 750 /srv/dramabox
