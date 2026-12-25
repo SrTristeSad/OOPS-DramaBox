@@ -2,7 +2,7 @@ import argparse
 import json
 import shutil
 from pathlib import Path
-from providers.manifest import load_catalog
+from providers.manifest import load_catalog, load_remote_catalog
 
 def plan(entries, free_bytes, reserve_bytes):
     remaining = max(0, free_bytes - reserve_bytes)
@@ -33,7 +33,7 @@ def main():
     parser.add_argument("--catalog", default="catalog.json")
     args = parser.parse_args()
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
-    entries = load_catalog(args.catalog)
+    entries = load_remote_catalog(config['catalog_url']) if config.get('catalog_url') else load_catalog(args.catalog)
     library = Path(config["library"])
     library.mkdir(parents=True, exist_ok=True)
     reserve = config["reserve_bytes"]
