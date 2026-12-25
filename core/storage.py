@@ -37,3 +37,26 @@ def import_file(source, library, reserve_bytes):
         return {"relative_path": target.name, "size_bytes": size, "sha256": checksum}
     finally:
         Path(temporary).unlink(missing_ok=True)
+
+
+def publish_staged(source, library):
+    """Publish an already validated temporary file on the library filesystem."""
+    source = Path(source)
+    library = Path(library)
+    if source.parent.resolve() != library.resolve() or not source.is_file():
+        raise ValueError("Expected staged file inside library")
+    digest = hashlib.sha256()
+    size = 0
+    with source.open("rb") as stream:
+        while chunk := stream.read(1024 * 1024):
+            digest.update(chunk)
+            size += len(chunk)
+    if not size:
+        raise ValueError("Empty media file")
+    checksum = digest.hexdigest()
+    target = library / (checksum + ".mp4")
+    try:
+        os.link(source, target)
+    except FileExistsError:
+        pass
+    return {"relative_path": target.name, "size_bytes": size, "sha256": checksum}
