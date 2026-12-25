@@ -11,7 +11,7 @@ from main import plan
 from core.storage import import_file, publish_staged
 from core.downloader import download_with_retry
 from core.validation import validate_video
-from core.database import register
+from core.database import register, record_failure, clear_failure
 from core.metadata import save_metadata
 
 def main():
@@ -48,8 +48,13 @@ def main():
             media = publish_staged(temporary, library) if temporary is not None else import_file(source, library, reserve)
             save_metadata(library, entry)
             register(dsn, entry["source"], entry["id"], media, entry)
+            clear_failure(dsn, entry["source"], entry["id"])
             logging.info("Imported %s", entry["id"])
-        except Exception:
+        except Exception as error:
+            try:
+                record_failure(dsn, entry["source"], entry["id"], error)
+            except Exception:
+                logging.exception("Could not persist failure")
             logging.exception("Import failed for %s", entry["id"])
             failed = True
         finally:
