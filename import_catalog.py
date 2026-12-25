@@ -8,7 +8,7 @@ import shutil
 import psycopg
 from main import plan
 from core.storage import import_file
-from core.downloader import download
+from core.downloader import download_with_retry
 from core.validation import validate_video
 from core.database import register
 from core.metadata import save_metadata
@@ -41,7 +41,7 @@ def main():
         try:
             source = entry.get("local_path")
             if not source:
-                temporary = download(entry["download_url"], library, reserve, min(entry["size_bytes"], config.get("max_episode_bytes", 100_000_000)))
+                temporary = download_with_retry(entry["download_url"], library, reserve, min(entry["size_bytes"], config.get("max_episode_bytes", 100_000_000)))
                 source = temporary
             validate_video(source)
             media = import_file(source, library, reserve)
