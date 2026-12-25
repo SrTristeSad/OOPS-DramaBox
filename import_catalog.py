@@ -8,7 +8,7 @@ from providers.manifest import load_catalog
 import shutil
 import psycopg
 from main import plan
-from core.storage import import_file
+from core.storage import import_file, publish_staged
 from core.downloader import download_with_retry
 from core.validation import validate_video
 from core.database import register
@@ -45,7 +45,7 @@ def main():
                 temporary = download_with_retry(entry["download_url"], library, reserve, min(entry["size_bytes"], config.get("max_episode_bytes", 100_000_000)))
                 source = temporary
             validate_video(source)
-            media = import_file(source, library, reserve)
+            media = publish_staged(temporary, library) if temporary is not None else import_file(source, library, reserve)
             save_metadata(library, entry)
             register(dsn, entry["source"], entry["id"], media, entry)
             logging.info("Imported %s", entry["id"])
