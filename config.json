@@ -1,4 +1,6 @@
 {
   "library": "/srv/dramabox",
-  "reserve_bytes": 50000000000
+  "reserve_bytes": 50000000000,
+  "catalog_url": null,
+  "max_episode_bytes": 100000000
 }
