@@ -12,6 +12,8 @@ install -d -m 755 /opt/dramabox /opt/dramabox/core
 install -d -o dramabox -g dramabox -m 750 /srv/dramabox
 install -m 644 main.py import_catalog.py schema.sql requirements.txt /opt/dramabox/
 install -m 644 core/*.py /opt/dramabox/core/
+install -d -m 755 /opt/dramabox/migrations
+install -m 644 migrations/*.sql /opt/dramabox/migrations/
 for file in config.json catalog.json; do
     if [ ! -e "/opt/dramabox/$file" ]; then
         install -m 644 "$file" /opt/dramabox/
