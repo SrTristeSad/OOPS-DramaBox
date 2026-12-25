@@ -1,0 +1,45 @@
+"""Import authorized local catalog entries into the persistent library."""
+import argparse
+import json
+import logging
+import os
+from pathlib import Path
+import shutil
+import psycopg
+from main import plan
+from core.storage import import_file
+from core.database import register
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", default="config.json")
+    parser.add_argument("--catalog", default="catalog.json")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO)
+    config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    entries = json.loads(Path(args.catalog).read_text(encoding="utf-8"))
+    library = Path(config["library"])
+    library.mkdir(parents=True, exist_ok=True)
+    reserve = config["reserve_bytes"]
+    if type(reserve) is not int or reserve < 0:
+        raise ValueError("Invalid disk reserve")
+    dsn = os.environ["DRAMABOX_DSN"]
+    with psycopg.connect(dsn) as conn:
+        conn.execute(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+        existing = set(conn.execute("SELECT source, external_id FROM episodes").fetchall())
+    pending = [e for e in entries if isinstance(e.get("source"), str)
+               and e.get("source") and isinstance(e.get("local_path"), str)
+               and (e["source"], e.get("id")) not in existing]
+    failed = False
+    for entry in plan(pending, shutil.disk_usage(library).free, reserve):
+        try:
+            media = import_file(entry["local_path"], library, reserve)
+            register(dsn, entry["source"], entry["id"], media)
+            logging.info("Imported %s", entry["id"])
+        except Exception:
+            logging.exception("Import failed for %s", entry["id"])
+            failed = True
+    return int(failed)
+
+if __name__ == "__main__":
+    raise SystemExit(main())
