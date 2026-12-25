@@ -23,6 +23,8 @@ def main():
     logging.basicConfig(level=logging.INFO)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
     entries = load_remote_catalog(config['catalog_url']) if config.get('catalog_url') else load_catalog(args.catalog)
+    if config.get('catalog_url'):
+        entries = [e for e in entries if 'local_path' not in e]
     library = Path(config["library"])
     library.mkdir(parents=True, exist_ok=True)
     reserve = config["reserve_bytes"]
@@ -44,7 +46,7 @@ def run_import(config, entries, library, reserve):
             conn.execute(migration.read_text(encoding="utf-8"))
         existing = set(conn.execute("SELECT source, external_id FROM episodes").fetchall())
     pending = [e for e in entries if isinstance(e.get("source"), str)
-               and e.get("source") and (isinstance(e.get("local_path"), str) or isinstance(e.get("download_url"), str))
+               and e.get("source") and isinstance(e.get("id"), str) and e["id"] and (isinstance(e.get("local_path"), str) or isinstance(e.get("download_url"), str))
                and (e["source"], e.get("id")) not in existing]
     failed = False
     for entry in plan(pending, shutil.disk_usage(library).free, reserve):
