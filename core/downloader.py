@@ -42,3 +42,22 @@ def download(url, directory, reserve_bytes, max_bytes, timeout=30):
     except BaseException:
         target.unlink(missing_ok=True)
         raise
+
+
+def download_with_retry(url, directory, reserve_bytes, max_bytes, timeout=30, attempts=3):
+    """Retry transient network failures; never retry storage or policy errors."""
+    import time
+    from urllib.error import HTTPError, URLError
+    from http.client import IncompleteRead
+    if type(attempts) is not int or not 1 <= attempts <= 5:
+        raise ValueError("Invalid retry count")
+    for attempt in range(attempts):
+        try:
+            return download(url, directory, reserve_bytes, max_bytes, timeout)
+        except HTTPError as exc:
+            if exc.code not in (408, 429, 500, 502, 503, 504) or attempt + 1 == attempts:
+                raise
+        except (URLError, TimeoutError, IncompleteRead):
+            if attempt + 1 == attempts:
+                raise
+        time.sleep(2 ** attempt)
