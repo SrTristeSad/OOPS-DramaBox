@@ -9,6 +9,7 @@ import psycopg
 from main import plan
 from core.storage import import_file
 from core.database import register
+from core.metadata import save_metadata
 
 def main():
     parser = argparse.ArgumentParser()
@@ -34,6 +35,7 @@ def main():
     for entry in plan(pending, shutil.disk_usage(library).free, reserve):
         try:
             media = import_file(entry["local_path"], library, reserve)
+            save_metadata(library, entry)
             register(dsn, entry["source"], entry["id"], media)
             logging.info("Imported %s", entry["id"])
         except Exception:
