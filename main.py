@@ -14,7 +14,10 @@ def plan(entries, free_bytes, reserve_bytes):
             continue
         key = entry.get("id")
         size = entry.get("size_bytes")
-        if not isinstance(key, str) or not key or key in seen:
+        if not isinstance(key, str) or not key:
+            continue
+        key = (entry.get("source", ""), key)
+        if key in seen:
             continue
         if type(size) is not int or size <= 0 or size > remaining:
             continue
