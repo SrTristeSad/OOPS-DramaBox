@@ -8,7 +8,7 @@ def plan(entries, free_bytes, reserve_bytes):
     selected = []
     seen = set()
     for entry in entries:
-        if entry.get("language") != "pt-BR" or entry.get("family_safe") is not True:
+        if entry.get("language") != "pt-BR":
             continue
         if entry.get("free") is not True or entry.get("download_authorized") is not True:
             continue
