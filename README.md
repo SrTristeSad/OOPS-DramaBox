@@ -10,4 +10,6 @@ Execute `sudo sh install.sh`. Configure um banco PostgreSQL e a variável DRAMAB
 
 Teste com `sudo systemctl start dramabox.service` e consulte `sudo journalctl -u dramabox.service`. Depois habilite `sudo systemctl enable --now dramabox.timer`.
 
-O importador preserva metadados em JSON. Não há filtro etário nem integração remota nesta versão.
+O importador preserva metadados em JSON. Não há filtro etário. URLs HTTPS de MP4 explicitamente autorizadas podem ser fornecidas no catálogo por download_url. A descoberta automática do catálogo Hotplot não está implementada.
+
+O limite padrão por episódio remoto é 100 MB, configurável por max_episode_bytes. A importação remota usa espaço temporário adicional durante a cópia para a biblioteca.
