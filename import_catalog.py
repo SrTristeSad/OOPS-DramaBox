@@ -9,6 +9,7 @@ import psycopg
 from main import plan
 from core.storage import import_file
 from core.downloader import download
+from core.validation import validate_video
 from core.database import register
 from core.metadata import save_metadata
 
@@ -42,6 +43,7 @@ def main():
             if not source:
                 temporary = download(entry["download_url"], library, reserve, min(entry["size_bytes"], config.get("max_episode_bytes", 100_000_000)))
                 source = temporary
+            validate_video(source)
             media = import_file(source, library, reserve)
             save_metadata(library, entry)
             register(dsn, entry["source"], entry["id"], media, entry)
