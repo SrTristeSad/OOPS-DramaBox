@@ -27,6 +27,8 @@ def main():
     dsn = os.environ["DRAMABOX_DSN"]
     with psycopg.connect(dsn) as conn:
         conn.execute(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+        for migration in sorted(Path(__file__).with_name("migrations").glob("*.sql")):
+            conn.execute(migration.read_text(encoding="utf-8"))
         existing = set(conn.execute("SELECT source, external_id FROM episodes").fetchall())
     pending = [e for e in entries if isinstance(e.get("source"), str)
                and e.get("source") and isinstance(e.get("local_path"), str)
@@ -36,7 +38,7 @@ def main():
         try:
             media = import_file(entry["local_path"], library, reserve)
             save_metadata(library, entry)
-            register(dsn, entry["source"], entry["id"], media)
+            register(dsn, entry["source"], entry["id"], media, entry)
             logging.info("Imported %s", entry["id"])
         except Exception:
             logging.exception("Import failed for %s", entry["id"])
