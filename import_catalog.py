@@ -4,6 +4,7 @@ import json
 import logging
 import os
 from pathlib import Path
+from providers.manifest import load_catalog
 import shutil
 import psycopg
 from main import plan
@@ -20,7 +21,7 @@ def main():
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
-    entries = json.loads(Path(args.catalog).read_text(encoding="utf-8"))
+    entries = load_catalog(args.catalog)
     library = Path(config["library"])
     library.mkdir(parents=True, exist_ok=True)
     reserve = config["reserve_bytes"]
